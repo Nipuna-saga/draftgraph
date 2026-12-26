@@ -12,7 +12,7 @@ from arti_core.agents.image_planner import ImagePlannerAgent
 from arti_core.agents.planner import PlannerAgent
 from arti_core.agents.query_planner import QueryPlannerAgent
 from arti_core.agents.research_merger import ResearchMergerAgent
-from arti_core.agents.researcher import ResearcherAgent
+from arti_core.agents.researcher import ResearcherAgent, format_sources
 from arti_core.agents.section_writer import SectionWriterAgent
 from arti_core.agents.seo_agent import SEOAgent
 from arti_core.agents.supervisor import SupervisorAgent
@@ -192,6 +192,62 @@ async def test_researcher_saves_to_disk(tmp_path):
     assert (tmp_path / "research" / "google_synthesis.md").read_text() == "Notes"
 
 
+async def test_researcher_prompt_includes_every_source(tmp_path):
+    """One long page used to fill the whole prompt and hide the other sources."""
+    prompts_dir = make_prompts_dir(tmp_path, "researcher")
+    router = make_mock_router("Notes")
+    sources = [SearchSource(url="http://long.com", title="Long", content="x" * 500_000)]
+    sources += [
+        SearchSource(url=f"http://s{i}.com", title=f"S{i}", content=f"fact {i}") for i in range(45)
+    ]
+    context = ResearchContext(query="q", sources=sources)
+    agent = ResearcherAgent("researcher_1", "google", router, prompts_dir, context)
+    await agent.run(make_state(tmp_path))
+
+    prompt = router.get_provider.return_value.complete.call_args.kwargs["user_prompt"]
+    for source in sources:
+        assert source.url in prompt
+    assert "fact 44" in prompt
+    assert len(prompt) < 130_000
+
+
+def test_format_sources_puts_key_passages_before_page_text():
+    source = SearchSource(url="u", title="T", snippet="key passage", content="page " * 100)
+
+    text = format_sources([source], max_chars=20)
+
+    assert "key passage" in text
+    assert text.index("key passage") < text.index("page")
+
+
+def test_format_sources_does_not_repeat_a_snippet_used_as_content():
+    source = SearchSource(url="u", title="T", snippet="only this", content="only this")
+
+    assert format_sources([source]).count("only this") == 1
+
+
+def test_format_sources_gives_unused_space_to_longer_sources():
+    short = SearchSource(url="a", title="A", content="s" * 10)
+    long = SearchSource(url="b", title="B", content="l" * 1000)
+
+    text = format_sources([long, short], max_chars=100)
+
+    assert text.count("s" * 10) == 1
+    assert "l" * 90 in text
+    assert "l" * 91 not in text
+
+
+def test_format_sources_drops_menus_and_images_but_keeps_link_text():
+    page = "* [Home](/) [Shop](/shop)\n![logo](x.png)\nRead [the report](http://r.com) today."
+    source = SearchSource(url="u", title="T", content=page)
+
+    text = format_sources([source])
+
+    assert "Read the report today." in text
+    assert "Shop" not in text
+    assert "logo" not in text
+
+
 # ── ResearchMergerAgent ───────────────────────────────────────────────────────
 
 
@@ -242,6 +298,17 @@ async def test_research_merger_passes_all_notes_to_provider(tmp_path):
     assert "A notes" in user_prompt
     assert "B notes" in user_prompt
     assert "C notes" in user_prompt
+
+
+async def test_research_merger_does_not_cut_long_notes(tmp_path):
+    prompts_dir = make_prompts_dir(tmp_path, "research_merger")
+    router = make_mock_router("merged")
+    notes = "n" * 30_000 + " last finding"
+    agent = ResearchMergerAgent(router, prompts_dir)
+    await agent.run(make_state(tmp_path, raw_research={"openai": notes}))
+
+    prompt = router.get_provider.return_value.complete.call_args.kwargs["user_prompt"]
+    assert "last finding" in prompt
 
 
 # ── PlannerAgent ──────────────────────────────────────────────────────────────

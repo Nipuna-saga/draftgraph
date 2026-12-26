@@ -354,7 +354,7 @@ Every agent subclasses `Agent` (`arti_core/agents/base.py:14`) which handles:
 | Agent | File | Prompt file | Default role → provider | Responsibility |
 |-------|------|-------------|-------------------------|----------------|
 | QueryPlannerAgent | `query_planner.py` | `query_planner.txt` | `query_planner` → anthropic | Generate 5–10 search queries from topic. Injects today's date into the user prompt to avoid training-cutoff bias. |
-| ResearcherAgent | `researcher.py` | `researcher.txt` | `researcher_1/2/3` → openrouter (qwen)/google/openai | Synthesize ~20K chars of raw Tavily content into structured notes. All researchers read the same source material. |
+| ResearcherAgent | `researcher.py` | `researcher.txt` | `researcher_1/2/3` → openrouter (qwen)/google/openai | Synthesize the search results into structured notes. Every source is included: its key passages first, then page text, sharing ~120K chars fairly between sources. All researchers read the same source material. |
 | ResearchMergerAgent | `research_merger.py` | `research_merger.txt` | `research_merger` → openai | Merge 3 independent research notes into one canonical research doc, flagging consensus, contradictions, and unique insights. |
 | PlannerAgent | `planner.py` | `planner.txt` | `planner` → anthropic | Two calls: `propose_angles()` (returns 3 `AngleOption`s) and `build_plan()` (returns `ArticlePlan` with sections + voice_guide). |
 | SectionWriterAgent | `section_writer.py` | `section_writer.txt` | `section_writer` → google | Draft or revise a single section. Injects today's date header so writers don't fight their training data on recent events. |

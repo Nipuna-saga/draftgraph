@@ -11,11 +11,13 @@ ANALYSIS METHODOLOGY:
 
 OUTPUT FORMAT:
 - Organize by subtopic, not by source
-- Tag every fact with its source URL in [brackets]
+- Tag every fact with its full source URL in [brackets], copied exactly from the "Source:" line — never a site name or a number
 - Mark confidence: [HIGH] fact in 2+ sources, [MED] single reliable source, [LOW] single unverified source
 - Include a "Key Statistics" section with specific numbers and data points
 - Include a "Surprising Findings" section for unexpected discoveries
 - Include a "Contradictions" section if sources disagree
 - Include a "Knowledge Gaps" section for things not covered
+
+LENGTH: At most 2,000 words. Prefer specific facts, figures and named examples over general statements, and merge points that several sources share. Always finish every section.
 
 TARGET: Notes comprehensive enough that a writer could produce an authoritative article without further research.

@@ -46,7 +46,7 @@ class PlannerAgent(Agent):
             f"Target word count: {word_count}\n"
             f"Desired style: {style}\n"
             f"{feedback_line}\n"
-            f"Research summary:\n{state.merged_research[:3000]}\n\n"
+            f"Research summary:\n{state.merged_research}\n\n"
             f"Propose exactly 3 distinct article angles as a JSON array.\n"
             f'Format: [{{"id": 1, "title": "...", "description": "...", '
             f'"target_audience": "...", "tone": "..."}}]'
@@ -88,7 +88,7 @@ class PlannerAgent(Agent):
             f"Target audience: {chosen_angle.target_audience}\n"
             f"Tone: {chosen_angle.tone}\n"
             f"Total target words: {word_count}\n\n"
-            f"Research summary:\n{state.merged_research[:4000]}\n\n"
+            f"Research summary:\n{state.merged_research}\n\n"
             f"Build a detailed article plan. Return JSON with this structure:\n"
             f'{{"chosen_angle": {{...}}, "headline_options": [...], '
             f'"sections": [{{"id": "section_0_intro", "title": "...", '

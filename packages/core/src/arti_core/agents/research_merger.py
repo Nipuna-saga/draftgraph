@@ -17,8 +17,9 @@ class ResearchMergerAgent(Agent):
         super().__init__("research_merger", router, prompts_dir)
 
     async def run(self, state: PipelineState) -> PipelineState:
-        # Cap each researcher's notes to ~4K chars to stay within rate limits
-        _MAX_PER_RESEARCHER = 4000
+        # A safety cap, above what a researcher's max_tokens normally produces:
+        # cutting real notes here drops whole subtopics from the article.
+        _MAX_PER_RESEARCHER = 40_000
         sections = []
         for provider_name, notes in state.raw_research.items():
             if not notes:
@@ -38,7 +39,7 @@ class ResearchMergerAgent(Agent):
             system_prompt=self.system_prompt,
             user_prompt=user_prompt,
             temperature=0.3,
-            max_tokens=6000,
+            max_tokens=12_000,  # headroom: the prompt asks for far less
         )
 
         state.merged_research = merged
