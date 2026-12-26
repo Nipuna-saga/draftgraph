@@ -274,16 +274,13 @@ draftgraph/
 
 ## Cost
 
-Typical article costs (competitive mode, 3 writers, 3 supervisors):
+Measured on one 1,200-word article (competitive mode, 2 writers, 3 supervisors, 49 sources):
 
 | Component | Approximate Cost |
 |-----------|-----------------|
-| Research + Planning | ~$0.40 |
-| Writing (competitive) | ~$0.35 |
-| Review + Revision | ~$0.15 |
-| Harmonization + SEO | ~$0.05 |
+| Text (research, planning, writing, review, SEO) | ~$1.35 |
 | Images (4 images) | ~$0.16 |
-| **Total** | **~$1.10** |
+| **Total** | **~$1.50** |
 
 Single-writer mode is roughly half the cost. Actual cost per run is tracked in the `jobs` table and can be estimated with `draftgraph cost <job-id>`.
 
