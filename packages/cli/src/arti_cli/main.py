@@ -25,6 +25,7 @@ import click
 import yaml
 from dotenv import load_dotenv
 from rich.console import Console
+from rich.markup import escape
 from rich.panel import Panel
 from rich.table import Table
 
@@ -708,6 +709,25 @@ def validate(ctx: click.Context) -> None:
     asyncio.run(_validate_config(config))
 
 
+def _describe_error(exc: Exception) -> str:
+    """One line saying why a provider call failed.
+
+    The SDKs stringify API errors as a status code plus the raw JSON body; the
+    readable message is in `body` (OpenAI, Anthropic) or `message` (Google).
+    """
+    message: object = None
+    body = getattr(exc, "body", None)
+    if isinstance(body, dict):
+        nested = body.get("error")
+        message = (nested if isinstance(nested, dict) else body).get("message")
+    message = message or getattr(exc, "message", None) or str(exc) or type(exc).__name__
+    text = " ".join(str(message).split())
+    status = getattr(exc, "status_code", None) or getattr(exc, "code", None)
+    if isinstance(status, int):
+        text = f"HTTP {status}: {text}"
+    return text if len(text) <= 300 else text[:299] + "…"
+
+
 async def _validate_config(config: dict) -> None:
     load_dotenv()
     router = _build_router(config)
@@ -717,14 +737,11 @@ async def _validate_config(config: dict) -> None:
     for role in roles:
         try:
             provider = router.get_provider(role)
-            ok = await provider.validate()
-            if ok:
-                _console.print(f"  [green]✓[/green] {role}")
-            else:
-                _console.print(f"  [red]✗[/red] {role} — validate() returned False")
-                errors += 1
+            await provider.validate()
+            _console.print(f"  [green]✓[/green] {role}")
         except Exception as exc:
-            _console.print(f"  [red]✗[/red] {role} — {exc}")
+            model = config["agents"][role].get("model", "?")
+            _console.print(f"  [red]✗[/red] {role} ({model}) — {escape(_describe_error(exc))}")
             errors += 1
 
     tavily_key = os.getenv("TAVILY_API_KEY", "")

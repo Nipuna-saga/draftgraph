@@ -87,16 +87,12 @@ class AnthropicProvider(LLMProvider):
             raise last_exc
         raise RuntimeError("Retry loop exited without a recorded exception")
 
-    async def validate(self) -> bool:
-        try:
-            await self._client.messages.create(
-                model=self.model,
-                max_tokens=1,
-                messages=[{"role": "user", "content": "hi"}],
-            )
-            return True
-        except Exception:
-            return False
+    async def validate(self) -> None:
+        await self._client.messages.create(
+            model=self.model,
+            max_tokens=1,
+            messages=[{"role": "user", "content": "hi"}],
+        )
 
     @staticmethod
     def _rich_warn(msg: str) -> None:

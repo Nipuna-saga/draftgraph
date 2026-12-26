@@ -105,19 +105,20 @@ class TestComplete:
 
 
 class TestValidate:
-    async def test_returns_true_on_success(self, mock_client):
+    async def test_passes_on_success(self, mock_client):
         _mock_cls, client = mock_client
         client.chat.completions.create.return_value = _response("hi")
         provider = OpenRouterProvider(model="anthropic/claude-sonnet-4.6", api_key="k")
 
-        assert await provider.validate() is True
+        await provider.validate()  # must not raise
 
-    async def test_returns_false_on_any_exception(self, mock_client):
+    async def test_raises_the_providers_error(self, mock_client):
         _mock_cls, client = mock_client
         client.chat.completions.create.side_effect = RuntimeError("boom")
         provider = OpenRouterProvider(model="anthropic/claude-sonnet-4.6", api_key="k")
 
-        assert await provider.validate() is False
+        with pytest.raises(RuntimeError, match="boom"):
+            await provider.validate()
 
 
 class TestEstimateTokens:

@@ -44,7 +44,8 @@ uv sync --all-packages
 
 # Set up API keys
 cp .env.example .env
-# Edit .env with your keys: ANTHROPIC_API_KEY, OPENAI_API_KEY, GOOGLE_API_KEY, TAVILY_API_KEY
+# Edit .env with your keys: ANTHROPIC_API_KEY, OPENAI_API_KEY, GOOGLE_API_KEY,
+# OPENROUTER_API_KEY, TAVILY_API_KEY (the default config uses all five)
 
 # Validate config and API keys
 uv run draftgraph validate

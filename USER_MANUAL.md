@@ -17,7 +17,7 @@ Required keys in `.env`:
 | `ANTHROPIC_API_KEY` | Claude (planner, supervisors, image planner, …) |
 | `OPENAI_API_KEY` | GPT models (writers, research merger, …) |
 | `GOOGLE_API_KEY` | Gemini + Imagen (researchers, harmonizer, image gen) |
-| `OPENROUTER_API_KEY` | Any role configured with `provider: openrouter` (e.g. Qwen, or an admin override) |
+| `OPENROUTER_API_KEY` | Any role configured with `provider: openrouter` — in the default config, Qwen as a researcher and the fallback writer |
 | `TAVILY_API_KEY` | Web search |
 
 Verify everything is wired up before your first run:
@@ -203,7 +203,7 @@ With `--files`, also deletes the entire project directory.
 draftgraph validate
 ```
 
-Sends a minimal test request to each configured provider and reports pass/fail. Run this after changing `config/default.yaml` or your `.env` file.
+Sends a minimal test request for each configured role and reports pass/fail, with the provider's reason for any failure (bad key, unknown model, no credits). Run this after changing `config/default.yaml` or your `.env` file.
 
 ---
 

@@ -132,16 +132,12 @@ class GoogleProvider(LLMProvider):
             )
         return text
 
-    async def validate(self) -> bool:
-        try:
-            await self._client.aio.models.generate_content(
-                model=self.model,
-                contents="hi",
-                config=types.GenerateContentConfig(max_output_tokens=1),
-            )
-            return True
-        except Exception:
-            return False
+    async def validate(self) -> None:
+        await self._client.aio.models.generate_content(
+            model=self.model,
+            contents="hi",
+            config=types.GenerateContentConfig(max_output_tokens=1),
+        )
 
     def estimate_tokens(self, text: str) -> int:
         return max(1, len(text) // 4)

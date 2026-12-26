@@ -105,9 +105,11 @@ class LLMProvider(ABC):
         )
 
     @abstractmethod
-    async def validate(self) -> bool:
-        """Ping the API to confirm the key and model are valid.
-        Used by ConfigValidator at startup. Returns True on success."""
+    async def validate(self) -> None:
+        """Make a minimal API call to confirm the key and model work.
+
+        Raises the provider's own error on failure, so the caller can say why
+        (bad key, unknown model, no credits). Used by the CLI's `validate`."""
 
     @abstractmethod
     def estimate_tokens(self, text: str) -> int:
