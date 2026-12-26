@@ -69,14 +69,13 @@ class SectionWriterAgent(Agent):
             )
         else:
             # First draft mode
-            research_excerpt = self._merged_research[:4000]
             return (
                 f"{date_header}"
                 f"## YOUR ASSIGNMENT: {sp.title}\n\n"
                 f"Key points to cover:\n{key_points}\n\n"
                 f"Voice guide: {self._voice_guide}\n\n"
                 f"Target word count: ~{sp.estimated_words} words (±10%)\n\n"
-                f"Research to draw from:\n{research_excerpt}\n\n"
+                f"Research to draw from:\n{self._merged_research}\n\n"
                 f"Write ONLY this section. Write natural transitions to/from adjacent sections."
             )
 

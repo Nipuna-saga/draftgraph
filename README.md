@@ -172,7 +172,7 @@ If any section fails the vote, only that section is regenerated (with combined f
 
 Tavily is the search provider. Key behaviors:
 
-- `search_depth: advanced` with `include_raw_content=True` so researchers get full page markdown, not just snippets.
+- `search_depth: advanced` with `include_raw_content=True` so researchers get page text as well as the key passages. Every source gets a fair share of the ~120K characters each researcher reads.
 - Concurrent requests are capped by a semaphore (default 3) to respect rate limits.
 - Results are cached on disk at `<project>/research/cache/<hash>.json`. The cache key is an order-insensitive SHA256 of the normalized query list — re-running with the same queries is a hard cache hit and skips Tavily entirely.
 - Cache is per-project, so resumes stay fast but different jobs don't bleed into each other.
@@ -278,12 +278,12 @@ Typical article costs (competitive mode, 3 writers, 3 supervisors):
 
 | Component | Approximate Cost |
 |-----------|-----------------|
-| Research + Planning | ~$0.15 |
-| Writing (competitive) | ~$0.30 |
+| Research + Planning | ~$0.40 |
+| Writing (competitive) | ~$0.35 |
 | Review + Revision | ~$0.15 |
 | Harmonization + SEO | ~$0.05 |
 | Images (4 images) | ~$0.16 |
-| **Total** | **~$0.80** |
+| **Total** | **~$1.10** |
 
 Single-writer mode is roughly half the cost. Actual cost per run is tracked in the `jobs` table and can be estimated with `draftgraph cost <job-id>`.
 

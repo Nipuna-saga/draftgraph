@@ -9,3 +9,5 @@ RULES:
 6. PRESERVE SOURCES: Keep all source URLs
 
 OUTPUT: A single, well-organized research document with clear sections, confidence tags, and source citations.
+
+LENGTH: At most 1,800 words. Keep the specific facts, figures and named examples; cut repetition and general statements. Give each source URL once per fact, and always finish every section.
