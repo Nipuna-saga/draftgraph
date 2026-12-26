@@ -64,16 +64,12 @@ class OpenRouterProvider(LLMProvider):
             )
         return content
 
-    async def validate(self) -> bool:
-        try:
-            await self._client.chat.completions.create(
-                model=self.model,
-                max_tokens=1,
-                messages=[{"role": "user", "content": "hi"}],
-            )
-            return True
-        except Exception:
-            return False
+    async def validate(self) -> None:
+        await self._client.chat.completions.create(
+            model=self.model,
+            max_tokens=1,
+            messages=[{"role": "user", "content": "hi"}],
+        )
 
     def estimate_tokens(self, text: str) -> int:
         return max(1, len(text) // 4)

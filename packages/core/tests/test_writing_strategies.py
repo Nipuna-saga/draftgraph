@@ -27,7 +27,7 @@ from arti_core.writing.strategy import (
 def _mock_router(roles=None):
     stub_provider = AsyncMock()
     stub_provider.complete = AsyncMock(return_value="Generated content here.")
-    stub_provider.validate = AsyncMock(return_value=True)
+    stub_provider.validate = AsyncMock(return_value=None)
     stub_provider.estimate_tokens = MagicMock(return_value=100)
     stub_provider.usage = {"calls": 1, "input": 100, "output": 50, "total": 150}
 

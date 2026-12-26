@@ -33,7 +33,7 @@ def _mock_router(roles: list[str] | None = None) -> MagicMock:
     """Return a ModelRouter mock whose get_provider() returns a stub provider."""
     stub_provider = AsyncMock()
     stub_provider.complete = AsyncMock(return_value='{"result": "ok"}')
-    stub_provider.validate = AsyncMock(return_value=True)
+    stub_provider.validate = AsyncMock(return_value=None)
     stub_provider.estimate_tokens = MagicMock(return_value=100)
 
     router = MagicMock()

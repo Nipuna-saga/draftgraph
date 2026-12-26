@@ -21,8 +21,8 @@ class _StubProvider(LLMProvider):
     ):
         return "ok"
 
-    async def validate(self) -> bool:
-        return True
+    async def validate(self) -> None:
+        return None
 
     def estimate_tokens(self, text: str) -> int:
         return len(text) // 4
