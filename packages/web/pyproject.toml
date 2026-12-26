@@ -1,0 +1,40 @@
+[project]
+name = "arti-web"
+version = "0.1.0"
+description = "Web app (FastAPI backend + SPA) for the draftgraph pipeline."
+license = "Apache-2.0"
+requires-python = ">=3.11"
+
+dependencies = [
+    # The pipeline core, from this workspace. `[postgres]` pulls in asyncpg:
+    # unlike the CLI (SQLite is enough), this app needs real Postgres for the
+    # procrastinate-backed queue and LISTEN/NOTIFY broadcast.
+    "arti-core[postgres]",
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "pyyaml>=6.0",
+    "procrastinate>=3.9.0",
+    # procrastinate's psycopg dependency is source-only by default and needs
+    # libpq installed system-wide to import; [binary] ships a self-contained
+    # wheel instead, which is what the slim Docker base image needs (no libpq
+    # there) and is one less native package to install anywhere else too.
+    "psycopg[binary]>=3.1",
+    # Phase 4 auth: password hashing and signed session-cookie tokens.
+    "bcrypt>=4.0",
+    "itsdangerous>=2.0",
+    # Fetching OpenRouter's public model/pricing catalog (backend/openrouter.py) —
+    # previously only a transitive/test dependency, now a real direct one since
+    # application code imports it.
+    "httpx>=0.27",
+]
+
+[tool.uv.sources]
+arti-core = { workspace = true }
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["backend*"]

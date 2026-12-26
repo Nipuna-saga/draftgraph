@@ -1,0 +1,116 @@
+# Workspace root — not a package itself. Three members under packages/:
+#
+#   core  (arti-core) — the pipeline as a library; depends on neither app
+#   cli   (arti-cli)  — terminal front end, uses core
+#   web   (arti-web)  — FastAPI backend + worker (+ the SPA in frontend/), uses core
+#
+# The core-never-imports-an-app rule is enforced by import-linter below.
+# One lock file and one venv for all three: `uv sync --all-packages`.
+# Tool config (ruff, mypy, bandit, pytest, coverage) is shared from here.
+
+[tool.uv.workspace]
+members = ["packages/*"]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "pytest-asyncio",
+    "pytest-cov",
+    "ruff",
+    "bandit[toml]",
+    "mypy",
+    "pre-commit",
+    "import-linter",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+
+[tool.importlinter]
+root_packages = ["arti_core", "arti_cli", "backend"]
+
+[[tool.importlinter.contracts]]
+name = "The core never imports an app"
+type = "forbidden"
+source_modules = ["arti_core"]
+forbidden_modules = ["arti_cli", "backend"]
+
+[[tool.importlinter.contracts]]
+name = "The CLI and the web app don't import each other"
+type = "independence"
+modules = ["arti_cli", "backend"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+# BLE001 (blind except) and DTZ005/DTZ011 (naive datetime) are deliberately
+# disabled rather than fixed: broad `except Exception` at agent/provider
+# boundaries is this codebase's core resilience pattern (see README "Retry &
+# Fallbacks") since each LLM SDK raises its own exception hierarchy; naive
+# local timestamps are the existing convention across state.json/usage.json
+# in ~70 job folders already on disk, and switching to tz-aware now would
+# risk format drift when loading old checkpoints. Both are load-bearing
+# design choices, not oversights — see AGENTS.md.
+ignore = ["BLE001", "DTZ005", "DTZ011"]
+
+[tool.ruff.format]
+# Black-compatible formatter — replaces black (dropped to cut a dependency).
+
+[tool.mypy]
+python_version = "3.11"
+# The src-layout packages, so a commit touching only some files still type-checks
+# against the real core types rather than Any.
+mypy_path = "packages/core/src:packages/cli/src:packages/web"
+ignore_missing_imports = true
+check_untyped_defs = true
+warn_unused_ignores = true
+exclude = ["packages/[^/]+/tests/", "packages/web/frontend/", "projects/", "blog/"]
+
+[tool.bandit]
+exclude_dirs = [
+    "packages/core/tests",
+    "packages/cli/tests",
+    "packages/web/tests",
+    "packages/web/frontend",
+    ".venv",
+    "projects",
+    "blog",
+    "docs",
+]
+# B101 (assert_used) is disabled: every flagged assert is an internal-invariant
+# check ("state.plan is set by this point in the pipeline"), never a boundary
+# check on untrusted input — the actual CWE-703 concern. This project doesn't
+# run under `python -O`, so the "asserts get stripped" risk doesn't apply.
+skips = ["B101"]
+
+[tool.coverage.run]
+# `source` is set per package by each pytest hook (--cov=arti_core /
+# --cov=backend), so one config serves both gates.
+#
+# Omitted — behavior is network- or terminal-bound and can't be unit tested
+# meaningfully, so it's exercised manually instead:
+# - core: LLM/search provider HTTP clients.
+# - web: pg_broadcast.py and workers.py need a real Postgres server
+#   (LISTEN/NOTIFY and procrastinate's own tables have no faithful mock);
+#   their tests skip without AGENTIC_TEST_PG_DSN set. Rerun
+#   packages/web/tests/test_workers.py and test_pg_broadcast.py with it set
+#   after touching either file.
+# The CLI package (Click entry point + interactive terminal gates) has no
+# coverage gate at all for the same reason.
+omit = [
+    "*/arti_core/models/openai_provider.py",
+    "*/arti_core/models/google_provider.py",
+    "*/arti_core/models/imagen_provider.py",
+    "*/arti_core/search/tavily_search.py",
+    "*/backend/pg_broadcast.py",
+    "*/backend/workers.py",
+]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+    "@abstractmethod",
+]

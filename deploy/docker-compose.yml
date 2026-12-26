@@ -1,0 +1,146 @@
+# Full local stack: Postgres, the API, the worker, and the frontend, all in
+# Docker. Provider API keys come from ../.env (the same file native dev
+# already uses) via env_file — nothing secret lives in this file.
+#
+# Source directories are bind-mounted over what the image copied at build
+# time, so editing code on the host is picked up without a rebuild: the API
+# runs with --reload, the worker is wrapped in watchfiles (its own equivalent,
+# since `python -m backend.worker` has no built-in reload), and Vite already
+# does HMR. Rebuild (`docker compose build`) only when dependencies change
+# (pyproject.toml / package.json).
+#
+# Usage (from this deploy/ directory):
+#   docker compose up --build
+# First run applies migrations and procrastinate's schema automatically (the
+# `migrate` service), then exits — api/worker wait for it via `depends_on`.
+
+name: draftgraph
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: agentic
+      POSTGRES_PASSWORD: agentic
+      POSTGRES_DB: agentic
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agentic"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  migrate:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    working_dir: /app
+    # Alembic is idempotent (tracks its own version table) so a rerun is a
+    # no-op; procrastinate's schema --apply is not (CREATE TYPE isn't
+    # guarded), so a rerun against an already-migrated volume legitimately
+    # errors — tolerated here rather than treated as a real failure.
+    command: >
+      sh -c "alembic -c packages/core/alembic.ini upgrade head &&
+             (python -m procrastinate --app=backend.queue_app.app schema --apply ||
+              echo 'procrastinate schema already applied — continuing')"
+    environment:
+      AGENTIC_DB_URL: postgresql+asyncpg://agentic:agentic@postgres:5432/agentic
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ../packages/core:/app/packages/core
+      - ../config:/app/config
+      - ../packages/web/backend:/app/packages/web/backend
+
+  api:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    working_dir: /app/packages/web
+    command: >
+      uvicorn backend.api.app:app --host 0.0.0.0 --port 8000 --reload
+      --reload-dir /app/packages/web/backend --reload-dir /app/packages/core/src
+    ports:
+      - "8000:8000"
+    env_file:
+      - ../.env
+    # AGENTIC_SESSION_SECRET (Phase 4 auth — signs the session cookie) is
+    # picked up from ../.env via env_file below if set there; falls back to
+    # an insecure dev default (with a startup warning) otherwise. The worker
+    # never serves cookies, so it doesn't need this variable at all.
+    environment:
+      AGENTIC_DB_URL: postgresql+asyncpg://agentic:agentic@postgres:5432/agentic
+      AGENTIC_BUDGET_USD: "20"
+      AGENTIC_REPO: /app
+      AGENTIC_PROJECTS: /app/projects
+      AGENTIC_CORS_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    volumes:
+      - ../packages/core/src:/app/packages/core/src
+      - ../config:/app/config
+      - ../packages/web/backend:/app/packages/web/backend
+      - ../projects:/app/projects
+
+  worker:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    working_dir: /app/packages/web
+    # watchfiles (already pulled in transitively by uvicorn[standard]) restarts
+    # the worker whenever the watched directories change — the same live-reload
+    # the API gets from --reload, since `python -m backend.worker` has no
+    # built-in equivalent.
+    command: >
+      watchfiles --target-type command "python -m backend.worker"
+      /app/packages/core/src /app/packages/web/backend
+    env_file:
+      - ../.env
+    environment:
+      AGENTIC_DB_URL: postgresql+asyncpg://agentic:agentic@postgres:5432/agentic
+      AGENTIC_BUDGET_USD: "20"
+      AGENTIC_REPO: /app
+      AGENTIC_PROJECTS: /app/projects
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    volumes:
+      - ../packages/core/src:/app/packages/core/src
+      - ../config:/app/config
+      - ../packages/web/backend:/app/packages/web/backend
+      - ../projects:/app/projects
+    # Each worker process handles one job at a time (see backend/worker.py) —
+    # this is how "run more worker processes for real concurrency" is
+    # actually done. Postgres SELECT ... FOR UPDATE SKIP LOCKED means
+    # replicas can't double-claim the same job.
+    deploy:
+      replicas: 3
+
+  frontend:
+    image: node:20-slim
+    working_dir: /app
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+    ports:
+      - "5173:5173"
+    environment:
+      API_PROXY_TARGET: http://api:8000
+    volumes:
+      - ../packages/web/frontend:/app
+      # Anonymous volume so the container's own node_modules (built for
+      # linux/node20) isn't shadowed by the host's (possibly different OS/
+      # arch) node_modules from the bind mount above.
+      - /app/node_modules
+    depends_on:
+      - api
+
+volumes:
+  pgdata:

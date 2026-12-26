@@ -1,0 +1,83 @@
+# Quality gates for every PR — the same pre-commit hooks AGENTS.md requires
+# locally, plus the checks that need infrastructure a laptop may not have
+# running: a real Postgres (migrations from empty, and the LISTEN/NOTIFY /
+# procrastinate tests that skip without AGENTIC_TEST_PG_DSN) and a production
+# frontend build.
+#
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: Python quality gates
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: agentic
+          POSTGRES_PASSWORD: agentic
+          POSTGRES_DB: agentic
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U agentic"
+          --health-interval 2s --health-timeout 3s --health-retries 15
+    env:
+      AGENTIC_TEST_PG_DSN: postgresql://agentic:agentic@localhost:5432/agentic
+    steps:
+      - uses: actions/checkout@v7
+
+      # Exact version: setup-uv publishes no floating major tag (no `v10`).
+      - uses: astral-sh/setup-uv@v10.3.0
+        with:
+          version: "0.12.3"
+          # The Docker image runs 3.12 (deploy/Dockerfile) — test on that.
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Install the workspace from the lock file
+        run: uv sync --all-packages --frozen
+
+      # Same two commands the prod `migrate` service runs, against an empty
+      # database — catches a migration that only works on top of old data,
+      # and leaves procrastinate's tables in place for the live tests below.
+      - name: Migrations apply cleanly from empty
+        # Step-scoped, not job-wide: the web suite's Settings would pick
+        # AGENTIC_DB_URL up too and run SQLite-assuming tests on Postgres.
+        env:
+          AGENTIC_DB_URL: postgresql+asyncpg://agentic:agentic@localhost:5432/agentic
+        run: |
+          .venv/bin/alembic -c packages/core/alembic.ini upgrade head
+          .venv/bin/python -m procrastinate --app=backend.queue_app.app schema --apply
+
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ hashFiles('.pre-commit-config.yaml') }}
+
+      - name: pre-commit (ruff, bandit, mypy, import-linter, tests + coverage)
+        run: .venv/bin/pre-commit run --all-files --show-diff-on-failure
+
+  frontend:
+    name: Frontend build
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: packages/web/frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: packages/web/frontend/package-lock.json
+      - run: npm ci
+      # `build` is `tsc -b && vite build`, so this is also the type check.
+      - run: npm run build

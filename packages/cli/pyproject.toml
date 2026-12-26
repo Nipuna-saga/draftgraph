@@ -1,0 +1,27 @@
+[project]
+name = "arti-cli"
+version = "0.1.0"
+description = "Terminal front end for the article pipeline: run, resume, publish, inspect jobs."
+license = "Apache-2.0"
+requires-python = ">=3.11"
+
+dependencies = [
+    "arti-core",
+    "click>=8.1",
+    "python-dotenv>=1.0",
+    "rich>=13.0",
+]
+
+[project.scripts]
+draftgraph = "arti_cli.main:main"
+
+[tool.uv.sources]
+arti-core = { workspace = true }
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["arti_cli*"]

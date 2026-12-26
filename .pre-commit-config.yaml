@@ -1,0 +1,60 @@
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.14.14
+    hooks:
+      - id: ruff
+        args: [--fix]
+      - id: ruff-format
+
+  - repo: https://github.com/PyCQA/bandit
+    rev: 1.8.6
+    hooks:
+      - id: bandit
+        args: [-c, pyproject.toml]
+        # Pinned: bandit 1.8.6 crashes on Python 3.14's AST and reports each
+        # crashed file as "skipped" — yet still exits 0, so on a 3.14 default
+        # interpreter the hook passed while scanning almost nothing. 3.12 is
+        # also what production and CI run.
+        language_version: python3.12
+        additional_dependencies: ["bandit[toml]"]
+
+  - repo: https://github.com/pre-commit/mirrors-mypy
+    rev: v1.19.1
+    hooks:
+      - id: mypy
+        additional_dependencies: ["pydantic>=2.0", "types-PyYAML", "fastapi>=0.115"]
+        exclude: ^(packages/[^/]+/tests/|packages/web/frontend/|projects/|blog/)
+
+  - repo: local
+    hooks:
+      # The core must never import an app; the apps never import each other.
+      # Contracts live in pyproject.toml [tool.importlinter].
+      - id: import-linter
+        name: import-linter (package boundaries)
+        entry: .venv/bin/lint-imports
+        language: system
+        pass_filenames: false
+        types: [python]
+
+      # One gate per package, each with its own coverage source. The CLI has
+      # no coverage gate — it's all terminal I/O (see [tool.coverage.run]).
+      - id: pytest-core
+        name: pytest core (+ coverage gate)
+        entry: .venv/bin/python -m pytest -q packages/core/tests --cov=arti_core --cov-fail-under=98
+        language: system
+        pass_filenames: false
+        types: [python]
+
+      - id: pytest-cli
+        name: pytest cli
+        entry: .venv/bin/python -m pytest -q packages/cli/tests
+        language: system
+        pass_filenames: false
+        types: [python]
+
+      - id: pytest-web
+        name: pytest web (+ coverage gate)
+        entry: .venv/bin/python -m pytest -q packages/web/tests --cov=backend --cov-fail-under=98
+        language: system
+        pass_filenames: false
+        types: [python]

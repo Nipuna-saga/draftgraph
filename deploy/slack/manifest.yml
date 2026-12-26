@@ -1,0 +1,38 @@
+# Slack app manifest for the writer bot. Create the app from it:
+#   api.slack.com/apps → Create New App → From a manifest → pick the workspace
+#   → paste this file.
+# See packages/web/README.md "Slack" for the rest of the setup.
+#
+# The slash command's and the buttons' URLs use a placeholder host; change
+# it to your own.
+display_information:
+  name: Writer
+  description: draftgraph — job updates in a thread per article
+features:
+  bot_user:
+    display_name: writer
+    always_online: true
+  slash_commands:
+    - command: /write
+      url: https://writer.example.com/api/slack/commands
+      description: Start an article
+      usage_hint: "<topic> | words=1200 | style=informative"
+      should_escape: false
+oauth_config:
+  scopes:
+    bot:
+      # Post in channels the bot has been invited to.
+      - chat:write
+      # The /write command.
+      - commands
+      # Match whoever ran /write to a Writer account by email.
+      - users:read
+      - users:read.email
+settings:
+  # Button clicks: gate answers, Open preview, Publish.
+  interactivity:
+    is_enabled: true
+    request_url: https://writer.example.com/api/slack/interactions
+  org_deploy_enabled: false
+  socket_mode_enabled: false
+  token_rotation_enabled: false

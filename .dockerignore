@@ -1,0 +1,22 @@
+# Keeps the build context small — the Dockerfile only COPYs specific paths
+# anyway, but Docker still sends everything here to the daemon first, and
+# .venv/node_modules/projects run into hundreds of MB.
+.git
+.venv
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+htmlcov/
+.coverage
+.env
+data/
+projects/
+output/
+blog/
+build/
+**/*.egg-info
+packages/*/tests
+packages/web/frontend/node_modules
+packages/web/frontend/dist

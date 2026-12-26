@@ -1,0 +1,119 @@
+# Agent → Model Assignments
+# NOTE: Model IDs must match the provider's actual API identifiers.
+# Run `draftgraph validate` to verify all model IDs before first use.
+agents:
+  # Used by the web app's "Suggest a topic" button — a single one-shot call
+  # (not part of the pipeline run itself), so it deliberately reuses
+  # query_planner's cheap/fast model rather than needing its own tuning.
+  topic_suggester:
+    provider: anthropic
+    model: claude-sonnet-4-6
+  query_planner:
+    provider: anthropic
+    model: claude-sonnet-4-6
+  researcher_1:
+    provider: openrouter
+    model: qwen/qwen3.6-plus    # verify with: qwen models list
+    search_enabled: true
+  researcher_2:
+    provider: google
+    model: gemini-2.5-pro                 # verify with: google models list
+    search_enabled: true
+  researcher_3:
+    provider: openai
+    model: gpt-5.4                         # uses Responses API for search
+    search_enabled: true
+  research_merger:
+    provider: openai
+    model: gpt-5.4                         # can be same as researcher_3 or a different model for synthesis
+  planner:
+    provider: anthropic
+    model: claude-sonnet-4-6
+  planner_fallback:
+    provider: openai
+    model: gpt-5.4
+  section_writer:
+    provider: google
+    model: gemini-2.5-pro
+  section_writer_fallback:
+    provider: openrouter
+    model: qwen/qwen3.6-plus
+  # Additional writers for round_robin / competitive strategies
+  section_writer_3:
+    provider: anthropic
+    model: claude-sonnet-4-6
+  section_writer_2:
+    provider: openai
+    model: gpt-5.4
+  # Competitive mode agents
+  draft_judge:
+    provider: anthropic
+    model: claude-opus-4-6
+  draft_merger:
+    provider: openai
+    model: gpt-5.4
+  seo_agent:
+    provider: anthropic
+    model: claude-sonnet-4-6
+  supervisor_1:
+    provider: anthropic
+    model: claude-sonnet-4-6
+  supervisor_2:
+    provider: google
+    model: gemini-2.5-pro
+  supervisor_3:
+    provider: openai
+    model: gpt-5.4
+  tone_harmonizer:
+    provider: google
+    model: gemini-2.5-pro
+  image_planner:
+    provider: anthropic
+    model: claude-sonnet-4-6
+
+# Writing Strategy
+# "single"      — one writer per section (default, cheapest)
+# "round_robin"  — cycle sections across multiple writer models
+# "competitive"  — multiple writers per section, then judge/merge the best
+writing:
+  strategy: "competitive"                    # "single" | "round_robin" | "competitive"
+
+  # round_robin: distribute sections across these writer roles
+  round_robin:
+    writers:
+      - "section_writer"
+      - "section_writer_2"
+      - "section_writer_3"
+
+  # competitive: all listed writers write every section, then resolve
+  competitive:
+    writers:
+      - "section_writer"
+      - "section_writer_2"
+      - "section_writer_3"
+    resolution: "judge"                 # "judge" = pick best | "merge" = combine best parts
+    judge_role: "draft_judge"
+    merger_role: "draft_merger"
+
+# Pipeline Settings
+pipeline:
+  max_revisions: 3
+  supervisor_approval_threshold: 8.0   # score out of 10
+  voting_strategy: "average"           # "average" | "unanimous" | "majority"
+  parallel_writers: true
+  parallel_research: true
+
+# Article Defaults
+article:
+  default_word_count: 2000
+  default_style: "storytelling"         # informative | conversational | technical | storytelling
+  export_formats: ["md", "docx"]
+
+# Search Settings
+search:
+  provider: "tavily"                   # "tavily" | "native"
+  max_results_per_query: 5
+  search_depth: "advanced"             # "basic" | "advanced"
+  cache_results: true
+  # Fallback: if Tavily fails, use LLM native search
+  fallback_to_native: true
